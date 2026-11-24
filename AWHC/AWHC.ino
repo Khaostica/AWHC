@@ -1,5 +1,6 @@
 #include "config.h"
 #include "sensing.h"
+#include "settings.h"
 
 long lastSensorRead = 0;
 
@@ -14,6 +15,7 @@ void setup()
 
   Serial.begin (9600);
   setupSensors();
+  loadTargets();
 }
 
 void loop()
