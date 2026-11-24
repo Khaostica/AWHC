@@ -47,6 +47,8 @@ const long maxRunTime = 600000; // 10 min humidifier limit, update later
 // Fault Checks
 const int minMoistureRise = 2; // % WBV counted as "moisture rose", update later
 const int minHumidityRise = 2; // % RH counted as "humidity rose", update later
+const int soilMargin = 50; // raw reading above the air value counted as an error, update later
+const int maxSoilDifference = 20; // % WBV the two sensors can differ before an error, update later
 
 // Adafruit IO
 const char aioServer[] = "io.adafruit.com";
