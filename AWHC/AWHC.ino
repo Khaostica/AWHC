@@ -1,18 +1,13 @@
 #include "config.h"
 #include "sensing.h"
 #include "settings.h"
+#include "control.h"
 
 long lastSensorRead = 0;
 
 void setup()
 {
-  // relays off before the pins become outputs to prevent pump/humidifier from starting at power-up
-  digitalWrite (pumpRelayPin, relayOff);
-  digitalWrite (humidifierRelayPin, relayOff);
-
-  pinMode (pumpRelayPin, OUTPUT);
-  pinMode (humidifierRelayPin, OUTPUT);
-
+  setupControl(); // relays off first
   Serial.begin (9600);
   setupSensors();
   loadTargets();
@@ -37,5 +32,7 @@ void loop()
     Serial.print (" % RH | Reservoir: ");
     Serial.print (level);
     Serial.println (" %");
+
+    updateControl (moisture, humidity, level);
   }
 }
