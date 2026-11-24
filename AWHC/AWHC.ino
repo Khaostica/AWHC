@@ -3,6 +3,7 @@
 #include "settings.h"
 #include "control.h"
 #include "alerts.h"
+#include "comms.h"
 
 long lastSensorRead = 0;
 
@@ -13,10 +14,13 @@ void setup()
   Serial.begin (9600);
   setupSensors();
   loadTargets();
+  setupComms();
 }
 
 void loop()
 {
+  updateComms();
+
   long duration = millis() - lastSensorRead; // duration since last reading; millis is a "stopwatch"
 
   if (duration >= sensorInterval)
@@ -37,5 +41,6 @@ void loop()
 
     updateControl (moisture, humidity, level);
     updateAlerts (level);
+    publishReadings (moisture, humidity, level);
   }
 }
