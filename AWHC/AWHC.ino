@@ -2,12 +2,14 @@
 #include "sensing.h"
 #include "settings.h"
 #include "control.h"
+#include "alerts.h"
 
 long lastSensorRead = 0;
 
 void setup()
 {
   setupControl(); // relays off first
+  setupAlerts();
   Serial.begin (9600);
   setupSensors();
   loadTargets();
@@ -34,5 +36,6 @@ void loop()
     Serial.println (" %");
 
     updateControl (moisture, humidity, level);
+    updateAlerts (level);
   }
 }
