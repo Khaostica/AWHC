@@ -44,6 +44,7 @@ const long soakTime = 300000; // 5 min, update later
 const long maxPumpTime = 10000; // 10 s, update later
 const long maxRunTime = 600000; // 10 min humidifier limit, update later
 const long beepTime = 500; // 0.5 s buzzer beep
+const long reconnectInterval = 60000; // 1 min between reconnect attempts while offline
 
 // Fault Checks
 const int minMoistureRise = 2; // % WBV counted as "moisture rose", update later
