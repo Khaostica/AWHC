@@ -14,13 +14,12 @@ long soakingStart = 0;
 long humidifyingStart = 0;
 float moistureAtStart = 0;
 float humidityAtStart = 0;
-bool humidityRiseChecked = false; // the humidityCheckTime rise check has passed
+bool humidityRiseChecked = false; // true once humidity has risen enough by humidityCheckTime (otherwise a misting fault)
 float lastLevel = 0;
 
 void setupControl()
 {
-  // relays off straight after the pins become outputs (outputs start LOW, which is on for an active-low relay)
-  // on this board, digitalWrite before pinMode only sets a pull-up, so it can't be done first
+  // immediately turns off relay channels since outputs start LOW, which is on for an active-low relay
   pinMode (pumpRelayPin, OUTPUT);
   digitalWrite (pumpRelayPin, relayOff);
   pinMode (humidifierRelayPin, OUTPUT);

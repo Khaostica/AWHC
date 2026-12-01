@@ -42,18 +42,19 @@ void requestLatest (const char feed[])
 
 void connectToAdafruit()
 {
-  if (WiFi.status() != WL_CONNECTED) // checks if the board is on Wi-Fi
+  if (WiFi.status() != WL_CONNECTED) // checks if the board is NOT on Wi-Fi
   {
-#ifdef SECRET_USERNAME
-    WiFi.beginEnterprise (SECRET_SSID, SECRET_USERNAME, SECRET_PASS, SECRET_USERNAME); // WPA2-Enterprise (e.g. QueensU-Secure), netID as both the login and the identity, waits a few seconds
-#else
-    WiFi.begin (SECRET_SSID, SECRET_PASS); // joins the Wi-Fi network, waits a few seconds
-#endif
+    if (strlen (SECRET_USERNAME) > 0) // a NetID was entered, so it's WPA2-Enterprise (QueensU-Secure)
+      WiFi.beginEnterprise (SECRET_SSID, SECRET_USERNAME, SECRET_PASS, SECRET_USERNAME); // NetID as login AND identity
+    else
+      WiFi.begin (SECRET_SSID, SECRET_PASS); // normal Wi-Fi (home, hotspot)
+
     if (WiFi.status() != WL_CONNECTED)
       return; // retried after reconnectInterval
   }
 
-  if (!mqttClient.connect (aioServer, aioPort)) // logs in to Adafruit IO over TLS
+  bool aioConnected = mqttClient.connect (aioServer, aioPort); // logs in to Adafruit IO over TLS, true if it worked, false if not
+  if (!aioConnected) // not connected check
     return; // retried after reconnectInterval
 
   mqttClient.subscribe (feedTopic (feedSoilLow)); // Adafruit IO forwards new values from this feed
@@ -125,7 +126,7 @@ void updateComms()
   if (mqttClient.parseMessage() > 0) // checks for a new message and keeps connection alive
     handleMessage();
 
-  if (!statusSent || inFault != lastFault) // just connected / fault state changed
+  if (!statusSent || inFault != lastFault) // just connected or fault state changed
   {
     int status = statusNormal;
     if (inFault)
@@ -137,7 +138,6 @@ void updateComms()
   }
 }
 
-// true once a refill is done: the level went from below to above reservoirLowPercent and stopped rising for refillSettleTime
 bool refillFinished (float level)
 {
   if (level < 0)
@@ -182,7 +182,7 @@ void publishReadings (float moisture, float humidity, float level)
 {
   if (refillFinished (level))
   {
-    publishNow = true; // publishes right away so the dashboard shows when the reservoir was refilled
+    publishNow = true; // forces a publish right away so the dashboard shows when the reservoir was refilled
     level = peakLevel;
   }
 
@@ -197,7 +197,7 @@ void publishReadings (float moisture, float humidity, float level)
 
   // readings of -1 are sensor errors; not sent to dashboard
   if (moisture >= 0)
-    publishValue (feedSoilMoisture, String (moisture, 1)); // 1 decimal place, e.g. "45.2"
+    publishValue (feedSoilMoisture, String (moisture, 1)); // 1 decimal place
   if (humidity >= 0)
     publishValue (feedHumidity, String (humidity, 1));
   if (level >= 0)

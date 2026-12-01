@@ -24,7 +24,7 @@ float toPercent (long reading, long zeroValue, long fullValue)
   return percent;
 }
 
-// if any of the following 3 functions returns -1 it is considered a sensor error
+// if any of the following 3 functions returns -1, it is considered a sensor error
 float readMoisture()
 {
   int raw = analogRead (soilPin);

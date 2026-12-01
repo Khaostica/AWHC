@@ -7,8 +7,7 @@ long lastAlert = 0;
 
 void setupAlerts()
 {
-  // LEDs off straight after the pins become outputs (outputs start LOW, which is on for a common anode LED)
-  // on this board, digitalWrite before pinMode only sets a pull-up, so it can't be done first
+  // LEDs turned off immediately, since outputs start LOW, which is on for a common anode LED
   pinMode (ledRedPin, OUTPUT);
   digitalWrite (ledRedPin, ledOff);
   pinMode (ledGreenPin, OUTPUT);
@@ -51,7 +50,7 @@ void updateAlerts (float level)
     return;
   }
 
-  if (!alertActive || millis() - lastAlert >= alertInterval) // alerts on entry, then every alertInterval (10 mins)
+  if (!alertActive || millis() - lastAlert >= alertInterval) // alerts on entry, then every alert interval (10 mins)
   {
     alertActive = true;
     lastAlert = millis();

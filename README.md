@@ -50,7 +50,7 @@ This repo holds the firmware for the AWHC prototype built by Team 18 in ELEC 290
    | DHT sensor library | Adafruit | Humidity sensor |
    | Adafruit Unified Sensor | Adafruit | Required by the DHT library |
 
-3. Copy `AWHC/arduino_secrets.example.h` to `AWHC/arduino_secrets.h` and fill in your Wi-Fi and Adafruit IO details. For a WPA2-Enterprise network such as QueensU-Secure, set `SECRET_SSID` to `"QueensU-Secure"`, `SECRET_PASS` to your netID password, and uncomment `SECRET_USERNAME` with your netID. Sketches in `tests/` that use Wi-Fi need their own copy in their folder. `arduino_secrets.h` is gitignored, so never commit it. If a key is ever committed, regenerate it in Adafruit IO.
+3. Copy `AWHC/arduino_secrets.example.h` to `AWHC/arduino_secrets.h` and fill in your Wi-Fi and Adafruit IO details. For a WPA2-Enterprise network such as QueensU-Secure, set `SECRET_SSID` to `"QueensU-Secure"`, `SECRET_PASS` to your netID password, and `SECRET_USERNAME` to your netID (leave it as `""` for a normal network). Sketches in `tests/` that use Wi-Fi need their own copy in their folder. `arduino_secrets.h` is gitignored, so never commit it. If a key is ever committed, regenerate it in Adafruit IO.
 
 4. Open `AWHC/AWHC.ino`, select the UNO WiFi Rev2, and upload.
 
