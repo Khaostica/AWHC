@@ -7,20 +7,28 @@ long lastAlert = 0;
 
 void setupAlerts()
 {
+  // LEDs off straight after the pins become outputs (outputs start LOW, which is on for a common anode LED)
+  // on this board, digitalWrite before pinMode only sets a pull-up, so it can't be done first
   pinMode (ledRedPin, OUTPUT);
+  digitalWrite (ledRedPin, ledOff);
   pinMode (ledGreenPin, OUTPUT);
+  digitalWrite (ledGreenPin, ledOff);
   pinMode (ledBluePin, OUTPUT);
+  digitalWrite (ledBluePin, ledOff);
   pinMode (buzzerPin, OUTPUT);
-
-  digitalWrite (ledRedPin, LOW);
-  digitalWrite (ledGreenPin, LOW);
-  digitalWrite (ledBluePin, LOW);
   digitalWrite (buzzerPin, LOW);
 }
 
 void redLED()
 {
-  digitalWrite (ledRedPin, HIGH);
+  digitalWrite (ledGreenPin, ledOff);
+  digitalWrite (ledRedPin, ledOn);
+}
+
+void greenLED()
+{
+  digitalWrite (ledRedPin, ledOff);
+  digitalWrite (ledGreenPin, ledOn);
 }
 
 void buzzerAlert()
@@ -39,7 +47,7 @@ void updateAlerts (float level)
   if (!needsAlert)
   {
     alertActive = false;
-    digitalWrite (ledRedPin, LOW); // problem cleared, LED off
+    greenLED(); // normal operation
     return;
   }
 

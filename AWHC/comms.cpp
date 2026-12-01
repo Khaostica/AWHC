@@ -1,5 +1,6 @@
 #include "comms.h"
 #include "config.h"
+#include "troubleshooting.h"
 #include "settings.h"
 #include "control.h"
 #include "arduino_secrets.h"
@@ -10,10 +11,16 @@ WiFiSSLClient wifiClient; // encrypted (TLS) connection
 MqttClient mqttClient (wifiClient);
 
 long lastConnectAttempt = 0;
+int lastCountdown = -1; // last countdown second printed, -1 = no countdown running
 long lastPublish = 0;
 bool publishNow = true; // sends readings straight after connecting
 bool statusSent = false; // sends the status straight after connecting
 bool lastFault = false;
+
+bool reservoirWasLow = false; // level was below reservoirLowPercent
+bool refilling = false; // level just rose back above reservoirLowPercent
+float peakLevel = 0; // highest level reached during the refill
+long lastLevelRise = 0;
 
 // builds a full Adafruit IO topic
 String feedTopic (const char feed[])
@@ -39,17 +46,24 @@ void connectToAdafruit()
 {
   if (WiFi.status() != WL_CONNECTED) // checks if the board is on Wi-Fi
   {
+#ifdef SECRET_USERNAME
+    WiFi.beginEnterprise (SECRET_SSID, SECRET_USERNAME, SECRET_PASS, SECRET_USERNAME); // WPA2-Enterprise (e.g. QueensU-Secure), netID as both the login and the identity, waits a few seconds
+#else
     WiFi.begin (SECRET_SSID, SECRET_PASS); // joins the Wi-Fi network, waits a few seconds
+#endif
     if (WiFi.status() != WL_CONNECTED)
     {
-      Serial.println ("Wi-Fi connection failed");
+      String failure = "Wi-Fi connection failed (status " + String (WiFi.status()) + ", reason " + String (WiFi.reasonCode()) + ")"; // codes for troubleshooting
+      printNetwork (failure.c_str());
       return;
     }
+
+    printNetwork ("Wi-Fi connected");
   }
 
   if (!mqttClient.connect (aioServer, aioPort)) // logs in to Adafruit IO over TLS
   {
-    Serial.println ("Adafruit IO connection failed");
+    printNetwork ("Adafruit IO connection failed");
     return;
   }
 
@@ -67,7 +81,7 @@ void connectToAdafruit()
 
   publishNow = true;
   statusSent = false;
-  Serial.println ("Connected to Adafruit IO");
+  printNetwork ("Connected to Adafruit IO");
 }
 
 void handleMessage()
@@ -99,24 +113,42 @@ void handleMessage()
     return; // invalid value, nothing changed or saved
 
   storeTargets(); // saves the new targets to EEPROM
-  Serial.println ("Targets updated from dashboard");
+  printNetwork ("Targets updated from dashboard");
 }
 
 void setupComms()
 {
   mqttClient.setUsernamePassword (SECRET_AIO_USERNAME, SECRET_AIO_KEY); // Adafruit IO login, used on every connect
-  lastConnectAttempt = millis(); // starts the reconnect timer
   connectToAdafruit();
+  lastConnectAttempt = millis(); // starts the reconnect timer once the attempt is done
 }
 
 void updateComms()
 {
   if (WiFi.status() != WL_CONNECTED || !mqttClient.connected()) // offline check
   {
-    if (millis() - lastConnectAttempt >= reconnectInterval && digitalRead (pumpRelayPin) == relayOff) // won't retry connecting if pump is on because of reconnecting delays
+    long waited = millis() - lastConnectAttempt;
+
+    if (waited >= reconnectInterval && digitalRead (pumpRelayPin) == relayOff) // won't retry connecting if pump is on because of reconnecting delays
     {
-      lastConnectAttempt = millis();
+      if (lastCountdown >= 0)
+        endCountdown(); // ends the countdown line before the attempt's message
+      lastCountdown = -1;
+
       connectToAdafruit();
+      lastConnectAttempt = millis(); // timed from the end of the attempt, since joining Wi-Fi takes a few seconds
+      return;
+    }
+
+    // countdown to the next attempt, e.g. "10, 9, 8"
+    int secondsLeft = (reconnectInterval - waited + 999) / 1000; // rounded up to whole seconds
+    if (secondsLeft < 0)
+      secondsLeft = 0;
+
+    if (secondsLeft != lastCountdown)
+    {
+      printCountdown (secondsLeft, lastCountdown < 0);
+      lastCountdown = secondsLeft;
     }
     return;
   }
@@ -136,12 +168,59 @@ void updateComms()
   }
 }
 
+// true once a refill is done: the level went from below to above reservoirLowPercent and stopped rising for refillSettleTime
+bool refillFinished (float level)
+{
+  if (level < 0)
+    return false; // sensor error
+
+  if (level < reservoirLowPercent)
+  {
+    reservoirWasLow = true;
+    refilling = false;
+    return false;
+  }
+
+  if (reservoirWasLow) // just rose back above the threshold, refill started
+  {
+    reservoirWasLow = false;
+    refilling = true;
+    peakLevel = level;
+    lastLevelRise = millis();
+    return false;
+  }
+
+  if (!refilling)
+    return false;
+
+  if (level > peakLevel) // still filling
+  {
+    peakLevel = level;
+    lastLevelRise = millis();
+    return false;
+  }
+
+  if (millis() - lastLevelRise >= refillSettleTime)
+  {
+    refilling = false;
+    return true;
+  }
+
+  return false;
+}
+
 void publishReadings (float moisture, float humidity, float level)
 {
+  if (refillFinished (level))
+  {
+    publishNow = true; // publishes right away so the dashboard shows when the reservoir was refilled
+    level = peakLevel;
+  }
+
   if (!mqttClient.connected())
     return; // offline, readings are skipped
 
-  if (!publishNow && millis() - lastPublish < publishInterval) // less than 15 min since the last publish check, unless just connected
+  if (!publishNow && millis() - lastPublish < publishInterval) // less than publishInterval since the last publish, unless just connected or refilled
     return;
 
   publishNow = false;
