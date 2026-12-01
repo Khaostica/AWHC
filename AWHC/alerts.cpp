@@ -7,20 +7,27 @@ long lastAlert = 0;
 
 void setupAlerts()
 {
+  // LEDs turned off immediately, since outputs start LOW, which is on for a common anode LED
   pinMode (ledRedPin, OUTPUT);
+  digitalWrite (ledRedPin, ledOff);
   pinMode (ledGreenPin, OUTPUT);
+  digitalWrite (ledGreenPin, ledOff);
   pinMode (ledBluePin, OUTPUT);
+  digitalWrite (ledBluePin, ledOff);
   pinMode (buzzerPin, OUTPUT);
-
-  digitalWrite (ledRedPin, LOW);
-  digitalWrite (ledGreenPin, LOW);
-  digitalWrite (ledBluePin, LOW);
   digitalWrite (buzzerPin, LOW);
 }
 
 void redLED()
 {
-  digitalWrite (ledRedPin, HIGH);
+  digitalWrite (ledGreenPin, ledOff);
+  digitalWrite (ledRedPin, ledOn);
+}
+
+void greenLED()
+{
+  digitalWrite (ledRedPin, ledOff);
+  digitalWrite (ledGreenPin, ledOn);
 }
 
 void buzzerAlert()
@@ -39,11 +46,11 @@ void updateAlerts (float level)
   if (!needsAlert)
   {
     alertActive = false;
-    digitalWrite (ledRedPin, LOW); // problem cleared, LED off
+    greenLED(); // normal operation
     return;
   }
 
-  if (!alertActive || millis() - lastAlert >= alertInterval) // alerts on entry, then every alertInterval (10 mins)
+  if (!alertActive || millis() - lastAlert >= alertInterval) // alerts on entry, then every alert interval (10 mins)
   {
     alertActive = true;
     lastAlert = millis();

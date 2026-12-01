@@ -11,46 +11,48 @@ const int ledRedPin = 9;
 const int ledGreenPin = 10;
 const int pumpRelayPin = 11;
 const int humidifierRelayPin = 12;
-const int soil1Pin = A0;
-const int soil2Pin = A1;
+const int soilPin = A0;
 
 // Relay Configuration (Active-Low)
 const int relayOn = LOW;
 const int relayOff = HIGH;
 
+// RGB LED Configuration (Common Anode)
+const int ledOn = LOW;
+const int ledOff = HIGH;
+
 // Default Target Ranges
-const int defaultSoilLow = 40; // % WBV, update later
-const int defaultSoilHigh = 60; // % WBV
+const int defaultSoilLow = 30; // % WBV
+const int defaultSoilHigh = 45; // % WBV
 const int defaultHumidityLow = 50; // % RH
 const int defaultHumidityHigh = 70; // % RH
 
 // Soil Sensor Calibration
-const int soil1Air = 518; // i.e. 0% WBV
-const int soil1Water = 222; // i.e. 100% WBV
-const int soil2Air = 472; // i.e. 0% WBV
-const int soil2Water = 0; // i.e. 100% WBV
+const int soilAir = 518; // 0% WBV
+const int soilWater = 222; // 100% WBV
 
 // Reservoir
 const int reservoirLowPercent = 20; // indicator threshold
 const int reservoirEmptyPercent = 0;
-const int ultrasonicEmpty = 1166; // update later
-const int ultrasonicFull = 175; // update later
+const int ultrasonicEmpty = 865;
+const int ultrasonicFull = 177;
 
 // Timing
 const long sensorInterval = 3000; // 3 s
 const long publishInterval = 900000; // 15 min
 const long alertInterval = 600000; // 10 min
-const long soakTime = 300000; // 5 min, update later
-const long maxPumpTime = 10000; // 10 s, update later
-const long maxRunTime = 600000; // 10 min humidifier limit, update later
-const long beepTime = 500; // 0.5 s buzzer beep
-const long reconnectInterval = 60000; // 1 min between reconnect attempts while offline
+const long soakTime = 120000; // 2 min
+const long maxPumpTime = 10000; // 10 s pump limit
+const long maxRunTime = 120000; // 2 min mister limit
+const long humidityCheckTime = 20000; // 20 s
+const long beepTime = 500; // 0.5 s
+const long reconnectInterval = 10000; // 10 s between reconnect attempts
+const long refillSettleTime = 15000; // 15 s
 
 // Fault Checks
-const int minMoistureRise = 2; // % WBV counted as "moisture rose", update later
-const int minHumidityRise = 2; // % RH counted as "humidity rose", update later
-const int soilMargin = 50; // raw reading above the air value counted as an error, update later
-const int maxSoilDifference = 20; // % WBV the two sensors can differ before an error, update later
+const int minMoistureRise = 2; // % WBV counted as "moisture rose"
+const int minHumidityRise = 2; // % RH counted as "humidity rose"
+const int soilMargin = 50; // raw reading out-of-range limit
 
 // Adafruit IO
 const char aioServer[] = "io.adafruit.com";

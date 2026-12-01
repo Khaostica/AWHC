@@ -14,16 +14,16 @@ long soakingStart = 0;
 long humidifyingStart = 0;
 float moistureAtStart = 0;
 float humidityAtStart = 0;
+bool humidityRiseChecked = false; // true once humidity has risen enough by humidityCheckTime (otherwise a misting fault)
 float lastLevel = 0;
 
 void setupControl()
 {
-  // relays off before the pins become outputs to prevent pump/humidifier from starting at power-up
-  digitalWrite (pumpRelayPin, relayOff);
-  digitalWrite (humidifierRelayPin, relayOff);
-
+  // immediately turns off relay channels since outputs start LOW, which is on for an active-low relay
   pinMode (pumpRelayPin, OUTPUT);
+  digitalWrite (pumpRelayPin, relayOff);
   pinMode (humidifierRelayPin, OUTPUT);
+  digitalWrite (humidifierRelayPin, relayOff);
 }
 
 void pumpOn()
@@ -52,15 +52,12 @@ void allOff()
   humidifierOff();
 }
 
-void enterFault (const char reason[])
+void enterFault()
 {
   allOff();
   inFault = true;
   soilState = monitoringSoil;
   humidityState = monitoringHumidity;
-
-  Serial.print ("Fault: ");
-  Serial.println (reason);
 }
 
 void updateSoil (float moisture)
@@ -73,7 +70,6 @@ void updateSoil (float moisture)
       wateringStart = millis();
       moistureAtStart = moisture;
       soilState = watering;
-      Serial.println ("Watering");
     }
   }
   else if (soilState == watering)
@@ -83,7 +79,6 @@ void updateSoil (float moisture)
       pumpOff();
       soakingStart = millis();
       soilState = soaking;
-      Serial.println ("Soaking");
     }
     else if (millis() - wateringStart >= maxPumpTime) // above max watering time check
     {
@@ -92,11 +87,10 @@ void updateSoil (float moisture)
       if (moisture - moistureAtStart >= minMoistureRise) // watering failure check
       {
         soakingStart = millis();
-        soilState = soaking;
-        Serial.println ("Soaking (max pump time reached)"); // max watering time; switches to soaking
+        soilState = soaking; // max watering time; switches to soaking
       }
       else
-        enterFault ("no moisture rise"); // water failure occurred
+        enterFault(); // water failure occurred
     }
   }
   else if (soilState == soaking)
@@ -104,7 +98,6 @@ void updateSoil (float moisture)
     if (millis() - soakingStart >= soakTime) // waits until the configured soak time has passed
     {
       soilState = monitoringSoil;
-      Serial.println ("Monitoring soil");
     }
   }
 }
@@ -118,8 +111,8 @@ void updateHumidity (float humidity)
       humidifierOn();
       humidifyingStart = millis();
       humidityAtStart = humidity;
+      humidityRiseChecked = false;
       humidityState = humidifying;
-      Serial.println ("Humidifying");
     }
   }
   else if (humidityState == humidifying)
@@ -128,19 +121,18 @@ void updateHumidity (float humidity)
     {
       humidifierOff();
       humidityState = monitoringHumidity;
-      Serial.println ("Monitoring humidity");
+    }
+    else if (!humidityRiseChecked && millis() - humidifyingStart >= humidityCheckTime) // early humidifying failure check
+    {
+      if (humidity - humidityAtStart >= minHumidityRise)
+        humidityRiseChecked = true; // humidity is rising, keeps misting
+      else
+        enterFault(); // humidifying error occurred
     }
     else if (millis() - humidifyingStart >= maxRunTime) // above max humidifying time check
     {
       humidifierOff();
-
-      if (humidity - humidityAtStart >= minHumidityRise) // humidifying failure check
-      {
-        humidityState = monitoringHumidity;
-        Serial.println ("Monitoring humidity (max run time reached)"); // max humidifying time; stops humidifier
-      }
-      else
-        enterFault ("no humidity rise"); // humidifying error occurred
+      humidityState = monitoringHumidity; // max humidifying time; stops humidifier
     }
   }
 }
@@ -154,13 +146,13 @@ void updateControl (float moisture, float humidity, float level)
 
   if (moisture < 0 || humidity < 0 || level < 0) // sensor error checks, since invalid readings = -1
   {
-    enterFault ("sensor error");
+    enterFault(); // sensor error
     return;
   }
 
   if (level <= reservoirEmptyPercent) // empty reservoir check (separate from an ultrasonic sensor error)
   {
-    enterFault ("reservoir empty");
+    enterFault(); // reservoir empty
     return;
   }
 
@@ -176,5 +168,4 @@ void resetFault()
     return; // no fault, or the reservoir is empty or ultrasonic sensor has an error
 
   inFault = false;
-  Serial.println ("Fault cleared");
 }

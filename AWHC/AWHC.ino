@@ -11,7 +11,6 @@ void setup()
 {
   setupControl(); // relays off first
   setupAlerts();
-  Serial.begin (9600);
   setupSensors();
   loadTargets();
   setupComms();
@@ -30,14 +29,6 @@ void loop()
     float moisture = readMoisture();
     float humidity = readHumidity();
     float level = readLevel();
-
-    Serial.print ("Moisture: ");
-    Serial.print (moisture);
-    Serial.print (" % WBV | Humidity: ");
-    Serial.print (humidity);
-    Serial.print (" % RH | Reservoir: ");
-    Serial.print (level);
-    Serial.println (" %");
 
     updateControl (moisture, humidity, level);
     updateAlerts (level);
