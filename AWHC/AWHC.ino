@@ -4,7 +4,6 @@
 #include "control.h"
 #include "alerts.h"
 #include "comms.h"
-#include "troubleshooting.h"
 
 long lastSensorRead = 0;
 
@@ -12,7 +11,6 @@ void setup()
 {
   setupControl(); // relays off first
   setupAlerts();
-  setupTroubleshooting(); // Serial Monitor, only if troubleshooting is true
   setupSensors();
   loadTargets();
   setupComms();
@@ -31,8 +29,6 @@ void loop()
     float moisture = readMoisture();
     float humidity = readHumidity();
     float level = readLevel();
-
-    printReadings (moisture, humidity, level);
 
     updateControl (moisture, humidity, level);
     updateAlerts (level);

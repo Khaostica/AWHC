@@ -3,7 +3,6 @@
 #include <DHT.h>
 
 DHT dht (humidityPin, DHT11);
-int soilRaw = 0;
 
 void setupSensors()
 {
@@ -29,7 +28,6 @@ float toPercent (long reading, long zeroValue, long fullValue)
 float readMoisture()
 {
   int raw = analogRead (soilPin);
-  soilRaw = raw; // kept for troubleshooting
   if (raw > soilAir + soilMargin)
     return -1; // reading above the max value (air value) by more than margin
 

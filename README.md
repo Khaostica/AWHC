@@ -54,12 +54,10 @@ This repo holds the firmware for the AWHC prototype built by Team 18 in ELEC 290
 
 4. Open `AWHC/AWHC.ino`, select the UNO WiFi Rev2, and upload.
 
-5. To see Serial Monitor output, keep `troubleshooting = true` in `AWHC/troubleshooting.h` and open the Serial Monitor at 9600 baud. `showMoisture`, `showMoistureRaw`, `showHumidity`, `showLevel`, `showControlStates`, and `showNetwork` in the same file pick what gets printed (e.g. only `showNetwork` while testing the connection). `disablePump` and `disableMister` keep the pump or mister off (e.g. while testing the connection). For the final build, set `troubleshooting`, `disablePump`, and `disableMister` to `false`.
-
 
 ## Repository Layout
 
-- `AWHC/` – main firmware: `sensing`, `control`, `alerts`, `comms`, `settings`, `troubleshooting`, plus `config.h`
+- `AWHC/` – main firmware: `sensing`, `control`, `alerts`, `comms`, `settings`, plus `config.h`
 - `tests/` – individual sketches for calibrating/testing parts
 - `docs/` – dashboard feeds, calibration values, diagrams, and test results
 

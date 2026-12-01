@@ -1,6 +1,5 @@
 #include "comms.h"
 #include "config.h"
-#include "troubleshooting.h"
 #include "settings.h"
 #include "control.h"
 #include "arduino_secrets.h"
@@ -11,7 +10,6 @@ WiFiSSLClient wifiClient; // encrypted (TLS) connection
 MqttClient mqttClient (wifiClient);
 
 long lastConnectAttempt = 0;
-int lastCountdown = -1; // last countdown second printed, -1 = no countdown running
 long lastPublish = 0;
 bool publishNow = true; // sends readings straight after connecting
 bool statusSent = false; // sends the status straight after connecting
@@ -52,20 +50,11 @@ void connectToAdafruit()
     WiFi.begin (SECRET_SSID, SECRET_PASS); // joins the Wi-Fi network, waits a few seconds
 #endif
     if (WiFi.status() != WL_CONNECTED)
-    {
-      String failure = "Wi-Fi connection failed (status " + String (WiFi.status()) + ", reason " + String (WiFi.reasonCode()) + ")"; // codes for troubleshooting
-      printNetwork (failure.c_str());
-      return;
-    }
-
-    printNetwork ("Wi-Fi connected");
+      return; // retried after reconnectInterval
   }
 
   if (!mqttClient.connect (aioServer, aioPort)) // logs in to Adafruit IO over TLS
-  {
-    printNetwork ("Adafruit IO connection failed");
-    return;
-  }
+    return; // retried after reconnectInterval
 
   mqttClient.subscribe (feedTopic (feedSoilLow)); // Adafruit IO forwards new values from this feed
   mqttClient.subscribe (feedTopic (feedSoilHigh));
@@ -81,7 +70,6 @@ void connectToAdafruit()
 
   publishNow = true;
   statusSent = false;
-  printNetwork ("Connected to Adafruit IO");
 }
 
 void handleMessage()
@@ -113,7 +101,6 @@ void handleMessage()
     return; // invalid value, nothing changed or saved
 
   storeTargets(); // saves the new targets to EEPROM
-  printNetwork ("Targets updated from dashboard");
 }
 
 void setupComms()
@@ -127,28 +114,10 @@ void updateComms()
 {
   if (WiFi.status() != WL_CONNECTED || !mqttClient.connected()) // offline check
   {
-    long waited = millis() - lastConnectAttempt;
-
-    if (waited >= reconnectInterval && digitalRead (pumpRelayPin) == relayOff) // won't retry connecting if pump is on because of reconnecting delays
+    if (millis() - lastConnectAttempt >= reconnectInterval && digitalRead (pumpRelayPin) == relayOff) // won't retry connecting if pump is on because of reconnecting delays
     {
-      if (lastCountdown >= 0)
-        endCountdown(); // ends the countdown line before the attempt's message
-      lastCountdown = -1;
-
       connectToAdafruit();
       lastConnectAttempt = millis(); // timed from the end of the attempt, since joining Wi-Fi takes a few seconds
-      return;
-    }
-
-    // countdown to the next attempt, e.g. "10, 9, 8"
-    int secondsLeft = (reconnectInterval - waited + 999) / 1000; // rounded up to whole seconds
-    if (secondsLeft < 0)
-      secondsLeft = 0;
-
-    if (secondsLeft != lastCountdown)
-    {
-      printCountdown (secondsLeft, lastCountdown < 0);
-      lastCountdown = secondsLeft;
     }
     return;
   }

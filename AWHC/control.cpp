@@ -1,6 +1,5 @@
 #include "control.h"
 #include "config.h"
-#include "troubleshooting.h"
 #include "settings.h"
 
 enum SoilState { monitoringSoil, watering, soaking };
@@ -54,14 +53,12 @@ void allOff()
   humidifierOff();
 }
 
-void enterFault (const char reason[])
+void enterFault()
 {
   allOff();
   inFault = true;
   soilState = monitoringSoil;
   humidityState = monitoringHumidity;
-
-  printControlState ("Fault: ", reason);
 }
 
 void updateSoil (float moisture)
@@ -74,7 +71,6 @@ void updateSoil (float moisture)
       wateringStart = millis();
       moistureAtStart = moisture;
       soilState = watering;
-      printControlState ("Watering");
     }
   }
   else if (soilState == watering)
@@ -84,7 +80,6 @@ void updateSoil (float moisture)
       pumpOff();
       soakingStart = millis();
       soilState = soaking;
-      printControlState ("Soaking");
     }
     else if (millis() - wateringStart >= maxPumpTime) // above max watering time check
     {
@@ -93,11 +88,10 @@ void updateSoil (float moisture)
       if (moisture - moistureAtStart >= minMoistureRise) // watering failure check
       {
         soakingStart = millis();
-        soilState = soaking;
-        printControlState ("Soaking (max pump time reached)"); // max watering time; switches to soaking
+        soilState = soaking; // max watering time; switches to soaking
       }
       else
-        enterFault ("no moisture rise"); // water failure occurred
+        enterFault(); // water failure occurred
     }
   }
   else if (soilState == soaking)
@@ -105,7 +99,6 @@ void updateSoil (float moisture)
     if (millis() - soakingStart >= soakTime) // waits until the configured soak time has passed
     {
       soilState = monitoringSoil;
-      printControlState ("Monitoring soil");
     }
   }
 }
@@ -121,7 +114,6 @@ void updateHumidity (float humidity)
       humidityAtStart = humidity;
       humidityRiseChecked = false;
       humidityState = humidifying;
-      printControlState ("Humidifying");
     }
   }
   else if (humidityState == humidifying)
@@ -130,20 +122,18 @@ void updateHumidity (float humidity)
     {
       humidifierOff();
       humidityState = monitoringHumidity;
-      printControlState ("Monitoring humidity");
     }
     else if (!humidityRiseChecked && millis() - humidifyingStart >= humidityCheckTime) // early humidifying failure check
     {
       if (humidity - humidityAtStart >= minHumidityRise)
         humidityRiseChecked = true; // humidity is rising, keeps misting
       else
-        enterFault ("no humidity rise"); // humidifying error occurred
+        enterFault(); // humidifying error occurred
     }
     else if (millis() - humidifyingStart >= maxRunTime) // above max humidifying time check
     {
       humidifierOff();
-      humidityState = monitoringHumidity;
-      printControlState ("Monitoring humidity (max run time reached)"); // max humidifying time; stops humidifier
+      humidityState = monitoringHumidity; // max humidifying time; stops humidifier
     }
   }
 }
@@ -157,24 +147,19 @@ void updateControl (float moisture, float humidity, float level)
 
   if (moisture < 0 || humidity < 0 || level < 0) // sensor error checks, since invalid readings = -1
   {
-    enterFault ("sensor error");
+    enterFault(); // sensor error
     return;
   }
 
   if (level <= reservoirEmptyPercent) // empty reservoir check (separate from an ultrasonic sensor error)
   {
-    enterFault ("reservoir empty");
+    enterFault(); // reservoir empty
     return;
   }
 
-  if (disablePump)
-    pumpOff(); // stays off while disabled in troubleshooting.h
-  else
-    updateSoil (moisture);
+  updateSoil (moisture);
 
-  if (disableMister)
-    humidifierOff(); // stays off while disabled in troubleshooting.h
-  else if (!inFault)
+  if (!inFault)
     updateHumidity (humidity); // skipped if the soil check just caused a fault
 }
 
@@ -184,5 +169,4 @@ void resetFault()
     return; // no fault, or the reservoir is empty or ultrasonic sensor has an error
 
   inFault = false;
-  printControlState ("Fault cleared");
 }
