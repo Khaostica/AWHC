@@ -36,6 +36,8 @@ const int reservoirLowPercent = 20; // indicator threshold
 const int reservoirEmptyPercent = 0;
 const int ultrasonicEmpty = 865;
 const int ultrasonicFull = 177;
+const int levelSamples = 10; // ultrasonic readings averaged for each water level reading
+const int levelSampleDelay = 60; // ms between ultrasonic readings, so old echoes die out
 
 // Timing
 const long sensorInterval = 3000; // 3 s

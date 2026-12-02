@@ -47,7 +47,8 @@ float readHumidity()
   return -1; // no valid reading
 }
 
-float readLevel()
+// one ultrasonic echo time in microseconds, 0 if no echo
+long readEchoTime()
 {
   digitalWrite (trigPin, LOW);
   delayMicroseconds (2);
@@ -56,10 +57,27 @@ float readLevel()
   delayMicroseconds (10);
 
   digitalWrite (trigPin, LOW);
-  long echoTime = pulseIn (echoPin, HIGH, 30000); // gives up after 30 ms
+  return pulseIn (echoPin, HIGH, 30000); // gives up after 30 ms
+}
 
-  if (echoTime == 0)
-    return -1; // no echo
+float readLevel()
+{
+  long total = 0;
+  int validSamples = 0;
 
-  return toPercent (echoTime, ultrasonicEmpty, ultrasonicFull);
+  for (int i = 0; i < levelSamples; i++) // averages levelSamples (10) readings
+  {
+    long echoTime = readEchoTime();
+    if (echoTime > 0) // readings with no echo are skipped
+    {
+      total += echoTime;
+      validSamples++;
+    }
+    delay (levelSampleDelay);
+  }
+
+  if (validSamples == 0)
+    return -1; // no echo on any reading
+
+  return toPercent (total / validSamples, ultrasonicEmpty, ultrasonicFull);
 }
