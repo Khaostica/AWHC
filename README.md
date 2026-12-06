@@ -15,7 +15,7 @@ This repo holds the firmware for the AWHC prototype built by Team 18 in ELEC 290
 | Soil sensor | Capacitive Soil Moisture Sensor v1.2 |
 | RGB LED | 5 mm Common-Anode RGB LED |
 | Buzzer | Active Piezo Buzzer |
-| Humidifier | Micro-USB Ultrasonic Mist Maker Module |
+| Mister | Micro-USB Ultrasonic Mist Maker Module |
 | Pump | 3-6 V DC Micro Submersible Water Pump |
 
 
@@ -31,7 +31,7 @@ This repo holds the firmware for the AWHC prototype built by Team 18 in ELEC 290
 | D9 | RGB LED R |
 | D10 | RGB LED G |
 | D11 | Relay IN1 (pump) |
-| D12 | Relay IN2 (humidifier) |
+| D12 | Relay IN2 (mister) |
 | A0 | Soil moisture sensor AOUT |
 
 `AWHC/config.h` is the only file where pin numbers are assigned to variables. Changes to the pin layout require updating both `AWHC/config.h` and the AWHC schematic.
