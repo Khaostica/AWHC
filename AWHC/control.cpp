@@ -3,7 +3,7 @@
 #include "settings.h"
 
 enum SoilState { monitoringSoil, watering, soaking };
-enum HumidityState { monitoringHumidity, humidifying };
+enum HumidityState { monitoringHumidity, misting };
 
 SoilState soilState = monitoringSoil;
 HumidityState humidityState = monitoringHumidity;
@@ -11,7 +11,7 @@ bool inFault = false;
 
 long wateringStart = 0;
 long soakingStart = 0;
-long humidifyingStart = 0;
+long mistingStart = 0;
 float moistureAtStart = 0;
 float humidityAtStart = 0;
 bool humidityRiseChecked = false; // true once humidity has risen enough by humidityCheckTime (otherwise a misting fault)
@@ -22,8 +22,8 @@ void setupControl()
   // immediately turns off relay channels since outputs start LOW, which is on for an active-low relay
   pinMode (pumpRelayPin, OUTPUT);
   digitalWrite (pumpRelayPin, relayOff);
-  pinMode (humidifierRelayPin, OUTPUT);
-  digitalWrite (humidifierRelayPin, relayOff);
+  pinMode (misterRelayPin, OUTPUT);
+  digitalWrite (misterRelayPin, relayOff);
 }
 
 void pumpOn()
@@ -36,20 +36,20 @@ void pumpOff()
   digitalWrite (pumpRelayPin, relayOff);
 }
 
-void humidifierOn()
+void misterOn()
 {
-  digitalWrite (humidifierRelayPin, relayOn);
+  digitalWrite (misterRelayPin, relayOn);
 }
 
-void humidifierOff()
+void misterOff()
 {
-  digitalWrite (humidifierRelayPin, relayOff);
+  digitalWrite (misterRelayPin, relayOff);
 }
 
 void allOff()
 {
   pumpOff();
-  humidifierOff();
+  misterOff();
 }
 
 void enterFault()
@@ -108,31 +108,31 @@ void updateHumidity (float humidity)
   {
     if (humidity < humidityLow) // below humidity threshold check
     {
-      humidifierOn();
-      humidifyingStart = millis();
+      misterOn();
+      mistingStart = millis();
       humidityAtStart = humidity;
       humidityRiseChecked = false;
-      humidityState = humidifying;
+      humidityState = misting;
     }
   }
-  else if (humidityState == humidifying)
+  else if (humidityState == misting)
   {
     if (humidity >= humidityHigh) // above humidity threshold check
     {
-      humidifierOff();
+      misterOff();
       humidityState = monitoringHumidity;
     }
-    else if (!humidityRiseChecked && millis() - humidifyingStart >= humidityCheckTime) // early humidifying failure check
+    else if (!humidityRiseChecked && millis() - mistingStart >= humidityCheckTime) // early misting failure check
     {
       if (humidity - humidityAtStart >= minHumidityRise)
         humidityRiseChecked = true; // humidity is rising, keeps misting
       else
-        enterFault(); // humidifying error occurred
+        enterFault(); // misting error occurred
     }
-    else if (millis() - humidifyingStart >= maxRunTime) // above max humidifying time check
+    else if (millis() - mistingStart >= maxRunTime) // above max misting time check
     {
-      humidifierOff();
-      humidityState = monitoringHumidity; // max humidifying time; stops humidifier
+      misterOff();
+      humidityState = monitoringHumidity; // max misting time; stops mister
     }
   }
 }

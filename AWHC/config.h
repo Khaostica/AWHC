@@ -10,7 +10,7 @@ const int echoPin = 8; // ultrasonic echo pin
 const int ledRedPin = 9;
 const int ledGreenPin = 10;
 const int pumpRelayPin = 11;
-const int humidifierRelayPin = 12;
+const int misterRelayPin = 12;
 const int soilPin = A0;
 
 // Relay Configuration (Active-Low)
@@ -22,14 +22,14 @@ const int ledOn = LOW;
 const int ledOff = HIGH;
 
 // Default Target Ranges
-const int defaultSoilLow = 30; // % WBV
+const int defaultSoilLow = 15; // % WBV
 const int defaultSoilHigh = 45; // % WBV
 const int defaultHumidityLow = 50; // % RH
 const int defaultHumidityHigh = 70; // % RH
 
 // Soil Sensor Calibration
-const int soilAir = 518; // 0% WBV
-const int soilWater = 222; // 100% WBV
+const int soilAir = 472; // 0% WBV
+const int soilWater = 0; // 100% WBV
 
 // Reservoir
 const int reservoirLowPercent = 20; // indicator threshold
